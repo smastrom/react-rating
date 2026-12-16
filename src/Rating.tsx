@@ -150,6 +150,7 @@ export const Rating: typeof RatingComponent = forwardRef<HTMLDivElement, RatingP
 
       const skipStylesMount = useRef(true)
       const skipTabMount = useRef(true)
+      const hoveredStar = useRef<{ index: number; ratingValue: number } | null>(null)
       const wrapperRef = useRef<HTMLDivElement>(null)
       const radioRefs = useRef<HTMLDivElement[]>([])
       const isRTL = useRef(false)
@@ -178,9 +179,17 @@ export const Rating: typeof RatingComponent = forwardRef<HTMLDivElement, RatingP
 
       useEffect(() => {
          if (!skipStylesMount.current) {
+            const hover = hoveredStar.current
+            const keepHover = isDynamic && hover?.ratingValue === ratingValue && hover.index < items
+            hoveredStar.current = keepHover ? hover : null
+            const previewIndex = hoveredStar.current?.index
+
             return setStyles({
                staticCssVars: getStaticCssVars(staticColors, absoluteBoxBorderWidth),
-               ...getDynamicStyles(activeStarIndex, needsDynamicCssVars),
+               ...getDynamicStyles(
+                  previewIndex ?? activeStarIndex,
+                  keepHover || needsDynamicCssVars
+               ),
             })
          }
          skipStylesMount.current = false
@@ -190,6 +199,9 @@ export const Rating: typeof RatingComponent = forwardRef<HTMLDivElement, RatingP
          absoluteBoxBorderWidth,
          activeStarIndex,
          needsDynamicCssVars,
+         isDynamic,
+         ratingValue,
+         items,
       ])
 
       useEffect(() => {
@@ -246,11 +258,13 @@ export const Rating: typeof RatingComponent = forwardRef<HTMLDivElement, RatingP
       }
 
       function handleMouseEnter(starIndex: number) {
+         hoveredStar.current = { index: starIndex, ratingValue }
          onHoverChange(starIndex + 1)
          setStyles({ ...styles, ...getDynamicStyles(starIndex, true) })
       }
 
       function handleMouseLeave(event: MouseEvent) {
+         hoveredStar.current = null
          handleWhenNeeded(event, () => {
             handleStarLeave()
          })

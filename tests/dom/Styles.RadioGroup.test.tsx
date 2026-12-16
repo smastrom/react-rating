@@ -1,3 +1,5 @@
+import { fireEvent } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, test } from 'vitest'
 import {
    arrayColorStyles,
@@ -13,6 +15,7 @@ import {
    childArr,
 } from './testUtils'
 import { Rating } from '../../src/Rating'
+import { RatingProps } from '../../src/exportedTypes'
 import {
    ActiveVars,
    GapClasses,
@@ -204,6 +207,62 @@ describe('Radio Group - Classes and variables', () => {
          childArr.forEach((testId) => {
             toHaveInactiveClassName(testId)
          })
+      })
+
+      test('Keeps the hover preview when a parent renders new itemStyles', () => {
+         function RatingWithHover({
+            isDisabled,
+            items,
+         }: Pick<RatingProps, 'isDisabled' | 'items'>) {
+            const [value, setValue] = useState(1)
+            const [hovered, setHovered] = useState(0)
+
+            return (
+               <Rating
+                  value={value}
+                  items={items}
+                  isDisabled={isDisabled}
+                  onChange={setValue}
+                  onHoverChange={setHovered}
+                  itemStyles={{
+                     ...arrayColorStyles,
+                     inactiveFillColor: hovered ? '#e9e8ff' : '#fff',
+                  }}
+               />
+            )
+         }
+
+         const { rerender } = render(<RatingWithHover />)
+         const third = screen.getByTestId(CHILD_ID_3)
+         toHaveInactiveClassName(CHILD_ID_3)
+
+         fireEvent.mouseEnter(third)
+         toHaveActiveClassName(CHILD_ID_3)
+         expect(third).not.toBeChecked()
+         expect(third).toHaveStyle({
+            [ActiveVars.FILL]: (arrayColorStyles.activeFillColor as string[])[2],
+         })
+
+         fireEvent.mouseLeave(third)
+         toHaveActiveClassName(CHILD_ID_1)
+         toHaveInactiveClassName(CHILD_ID_3)
+
+         fireEvent.mouseEnter(third)
+         fireEvent.click(third)
+         fireEvent.click(third)
+         expect(third).not.toBeChecked()
+         toHaveInactiveClassName(CHILD_ID_3)
+
+         fireEvent.mouseEnter(third)
+         rerender(<RatingWithHover isDisabled />)
+         toHaveInactiveClassName(CHILD_ID_3)
+         rerender(<RatingWithHover />)
+         toHaveInactiveClassName(CHILD_ID_3)
+
+         fireEvent.mouseEnter(third)
+         rerender(<RatingWithHover items={2} />)
+         toHaveInactiveClassName(CHILD_ID_1)
+         toHaveInactiveClassName(CHILD_ID_2)
       })
 
       test('If providing array colors, variables should be added correctly to current and prev items', () => {
